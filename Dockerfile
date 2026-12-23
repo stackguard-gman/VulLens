@@ -1,7 +1,7 @@
 # Hardened non-root static container for VulnLens (with real HTTP security headers).
 # Build: docker build -t vulnlens .
 # Run:   docker run --rm -p 8080:8080 --read-only --tmpfs /tmp:rw,noexec,nosuid vulnlens
-FROM node:22-alpine AS build
+FROM node:26-alpine AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
