@@ -17,13 +17,23 @@ test.describe('Live Deployed Production Smoke Verification', () => {
         failedAssetUrls.push(`HTTP ${res.status()} ${res.url()}`);
       }
     });
+    const liveSiteOrigin = new URL(liveSiteUrl).origin;
     page.on('console', (msg) => {
       if (msg.type() === 'error') {
         const text = msg.text();
-        // Ignore expected simulated egress-block logs during the intentional Air-Gap audit click
-        if (!text.includes('Air-Gapped Mode') && !text.includes('net::ERR_FAILED') &&
-          // GitHub-hosted runner networking quirk (Private Network Access); not an app defect
-          !/loopback|address space/i.test(text)) {
+        const locUrl = msg.location()?.url || '';
+        const isThirdPartyRateLimit =
+          /Failed to load resource: the server responded with a status of (403|429)\b/i.test(text) &&
+          (!locUrl || !locUrl.startsWith(liveSiteOrigin));
+        // Ignore expected simulated egress-block logs during the intentional Air-Gap audit click,
+        // GitHub runner Private Network Access quirks, and third-party upstream API rate limits (403/429).
+        // Same-origin HTTP >= 400 is enforced separately via failedAssetUrls above.
+        if (
+          !text.includes('Air-Gapped Mode') &&
+          !text.includes('net::ERR_FAILED') &&
+          !/loopback|address space/i.test(text) &&
+          !isThirdPartyRateLimit
+        ) {
           runtimeErrors.push(`console.error: ${text}`);
         }
       }
