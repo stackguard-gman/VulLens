@@ -3,12 +3,6 @@ name: VulnLens Automated Repo Security Scan
 on:
   push:
     branches: [main]
-    paths:
-      - '**/pom.xml'
-      - '**/package.json'
-      - '**/package-lock.json'
-      - '**/requirements.txt'
-      - '**/Dockerfile*'
   pull_request:
     branches: [main]
   schedule:
@@ -23,56 +17,23 @@ on:
 
 permissions:
   contents: read
+  security-events: write
 
 jobs:
   vulnlens-scan:
-    name: Predictive OSV + CISA KEV Scan
+    name: Predictive OSV + CISA KEV + Policy Gate Scan
     runs-on: ubuntu-latest
-    env:
-      CVSS_THRESHOLD: ${{ github.event.inputs.cvss_threshold || '8.0' }}
-      GITHUB_PAT: ${{ secrets.VULNLENS_GITHUB_PAT }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-
-      - name: Checkout VulnLens engine
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          repository: stackguard-gman/VulLens
-          path: .vulnlens-tool
           persist-credentials: false
 
-      - name: Setup Node.js 22
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+      - name: Run VulnLens Official Security & Policy Gate Action
+        uses: stackguard-gman/VulLens@v2.0.0
         with:
-          node-version: "22"
-
-      - name: Install VulnLens engine
-        working-directory: .vulnlens-tool
-        run: npm install --no-audit --no-fund
-
-      - name: Run VulnLens CI scanner
-        id: scan
-        run: |
-          node --import ./.vulnlens-tool/scripts/ts-alias-loader.mjs ./.vulnlens-tool/scripts/vulnlens-cli.mjs \
-            --root . \
-            --threshold "${CVSS_THRESHOLD}" \
-            --out-workspace vulnlens-ci-workspace.json \
-            --out-summary vulnlens-ci-summary.md
-
-      - name: Publish GitHub Actions Job Summary
-        if: always()
-        run: |
-          if [ -f vulnlens-ci-summary.md ]; then
-            cat vulnlens-ci-summary.md >> "$GITHUB_STEP_SUMMARY"
-          fi
-
-      - name: Upload VulnLens Workspace Snapshot (drag-and-drop into browser UI)
-        if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        with:
-          name: vulnlens-ci-report
-          path: |
-            vulnlens-ci-workspace.json
-            vulnlens-ci-summary.md
-          retention-days: 30
+          root: '.'
+          threshold: ${{ github.event.inputs.cvss_threshold || '8.0' }}
+          upload-sarif: 'true'
+          write-step-summary: 'true'
+          fail-on-violation: 'true'

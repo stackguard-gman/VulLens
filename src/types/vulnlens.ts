@@ -74,6 +74,7 @@ export type SourceFileType =
   | 'composer.lock'
   | 'Gemfile.lock'
   | 'github-actions'
+  | 'mcp-config'
   | 'Dockerfile'
   | 'container-yaml'
   | 'terraform-hcl'
@@ -339,7 +340,8 @@ export type SecureCodingLanguage =
   | 'dotnet'
   | 'dockerfile'
   | 'cloud-iac'
-  | 'github-actions';
+  | 'github-actions'
+  | 'agentic-ai';
 
 export interface SecureCodingRule {
   id: string;

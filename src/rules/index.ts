@@ -8,6 +8,7 @@ import goRaw from './go.json';
 import rustRaw from './rust.json';
 import dotnetRaw from './dotnet.json';
 import ghaRaw from './github-actions.json';
+import agenticAiRaw from './agentic-ai.json';
 import type { OwaspCategoryMapping, SecureCodingRule } from '@/src/types/vulnlens';
 
 export const OWASP_CATEGORIES: OwaspCategoryMapping[] = owaspMapRaw.categories as OwaspCategoryMapping[];
@@ -22,6 +23,7 @@ export const SECURE_CODING_RULES: SecureCodingRule[] = [
   ...(rustRaw.rules as SecureCodingRule[]),
   ...(dotnetRaw.rules as SecureCodingRule[]),
   ...(ghaRaw.rules as SecureCodingRule[]),
+  ...(agenticAiRaw.rules as SecureCodingRule[]),
 ];
 
 const OWASP_ASVS_MAP: Record<string, string> = {

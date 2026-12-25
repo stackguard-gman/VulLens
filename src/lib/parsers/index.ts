@@ -35,6 +35,7 @@ export {
   parseGitHubActionsWorkflow,
   parseTerraformHcl,
 } from '@/src/lib/parsers/containers-iac';
+export { parseMcpConfig } from '@/src/lib/parsers/mcp-config';
 export { parseCycloneDxSbom, parseCycloneDxXml, parseSpdxSbom } from '@/src/lib/parsers/sbom';
 export {
   parseArtifactScanJson,
