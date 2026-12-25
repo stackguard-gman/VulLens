@@ -1,26 +1,15 @@
 /** Shared parsing primitives: safe JSON, JSONC cleanup, semver/severity normalisation, limits. */
-import { generateSafeId } from '@/src/lib/sanitize';
+import { generateSafeId, safeJsonParse } from '@/src/lib/sanitize';
 import type { Ecosystem, Severity } from '@/src/types/vulnlens';
+
+export { safeJsonParse };
 
 export const MAX_LOCKFILE_DEPTH = 32;
 
 export const MAX_PARSED_PACKAGES = 10_000;
 
-const DANGEROUS_JSON_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
-
 export function uid(prefix: string): string {
   return generateSafeId(prefix);
-}
-
-/**
- * Parses untrusted JSON while stripping prototype-pollution keys (`__proto__`,
- * `constructor`, `prototype`).
- */
-export function safeJsonParse<T = unknown>(content: string): T {
-  return JSON.parse(content, (key, value) => {
-    if (DANGEROUS_JSON_KEYS.has(key)) return undefined;
-    return value;
-  }) as T;
 }
 
 export function safeJsonObject<T extends Record<string, unknown>>(

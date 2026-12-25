@@ -191,10 +191,9 @@ test.describe('VulnLens End-to-End Workflows', () => {
 
     const insights = page.getByTestId('persona-insights');
 
-    // Developer: Upgrade Planner
+    // Developer: unified Fix plan tab (replaces duplicate Upgrade Planner card)
     await page.getByRole('button', { name: /^Developer$/i }).first().click();
-    await expect(insights).toBeVisible();
-    await expect(insights.getByText('Upgrade Planner')).toBeVisible();
+    await expect(page.getByRole('button', { name: /Fix plan/i }).first()).toBeVisible();
 
     // Security Eng: Policy Gate + Editor + Risk Quadrant + EPSS provenance label
     await page.getByRole('button', { name: /^Security Eng$/i }).first().click();

@@ -98,6 +98,7 @@ export function OwaspComparatorView({ initialRuleId }: OwaspComparatorViewProps)
               <TabsTrigger value="rust">Rust</TabsTrigger>
               <TabsTrigger value="dotnet">.NET</TabsTrigger>
               <TabsTrigger value="github-actions">GitHub Actions</TabsTrigger>
+              <TabsTrigger value="agentic-ai">Agentic AI</TabsTrigger>
               <TabsTrigger value="owasp-map">OWASP Top 10 Matrix</TabsTrigger>
             </TabsList>
           </div>
@@ -116,7 +117,7 @@ export function OwaspComparatorView({ initialRuleId }: OwaspComparatorViewProps)
           )}
         </div>
 
-        {(['java-spring', 'typescript-node', 'python-api', 'dockerfile', 'cloud-iac', 'go', 'rust', 'dotnet', 'github-actions'] as const).map((langTab) => (
+        {(['java-spring', 'typescript-node', 'python-api', 'dockerfile', 'cloud-iac', 'go', 'rust', 'dotnet', 'github-actions', 'agentic-ai'] as const).map((langTab) => (
           <TabsContent key={langTab} value={langTab}>
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
               <div className="lg:col-span-4 rounded-lg border border-border bg-card divide-y divide-border overflow-hidden lg:max-h-[calc(100vh-14rem)] lg:overflow-y-auto">

@@ -117,6 +117,11 @@ const EXACT_MANIFEST_NAMES = new Set([
   'versions.tf',
   'providers.tf',
   'main.tf',
+  'mcp.json',
+  '.mcp.json',
+  'mcp-config.json',
+  'mcp_config.json',
+  'claude_desktop_config.json',
 ]);
 
 export function isSupportedManifestPath(relPath: string): boolean {

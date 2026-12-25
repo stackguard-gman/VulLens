@@ -34,6 +34,7 @@ const ALL_SOURCE_TYPES = [
   ['composer.lock', 'composer.lock'],
   ['Gemfile.lock', 'Gemfile.lock'],
   ['github-actions', '.github/workflows/ci.yml'],
+  ['mcp-config', 'mcp.json'],
   ['Dockerfile', 'Dockerfile'],
   ['container-yaml', 'docker-compose.yml'],
   ['terraform-hcl', 'main.tf'],

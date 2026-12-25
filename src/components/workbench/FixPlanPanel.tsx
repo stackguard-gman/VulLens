@@ -7,6 +7,7 @@ import { triggerDownload } from '@/src/lib/exporters';
 import { isWaived } from '@/src/lib/policy-engine';
 import {
   buildFixPlanMarkdown,
+  buildTicketCsv,
   buildUnfixableList,
   buildUpgradeCommands,
   buildUpgradePlan,
@@ -149,6 +150,15 @@ export function FixPlanPanel({ findings, packages, triageNotes, onSelectDetail }
                 }
               >
                 <FileText className="h-3 w-3" /> Markdown
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="h-7 px-2.5 text-[11px]"
+                onClick={() => triggerDownload(buildTicketCsv(selected), 'vulnlens-tickets.csv', 'text/csv')}
+              >
+                <Download className="h-3 w-3" /> Ticket CSV
               </Button>
             </div>
           </div>

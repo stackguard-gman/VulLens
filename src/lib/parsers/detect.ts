@@ -87,6 +87,17 @@ export function detectSourceFileType(filename: string, content: string): SourceF
   ) {
     return 'github-actions';
   }
+  const baseName = lower.split('/').pop() || lower;
+  if (
+    baseName === 'mcp.json' ||
+    baseName === '.mcp.json' ||
+    baseName === 'mcp-config.json' ||
+    baseName === 'mcp_config.json' ||
+    baseName === 'claude_desktop_config.json' ||
+    (lower.endsWith('.json') && /"mcpServers"\s*:/.test(content))
+  ) {
+    return 'mcp-config';
+  }
   if (lower.includes('requirements') && lower.endsWith('.txt')) {
     return 'requirements.txt';
   }

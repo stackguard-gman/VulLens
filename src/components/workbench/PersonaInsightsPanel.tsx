@@ -25,7 +25,6 @@ import {
 } from '@/src/lib/scan-history';
 import {
   buildTicketCsv,
-  buildUpgradeCommands,
   buildUpgradePlan,
 } from '@/src/lib/upgrade-planner';
 import { cn } from '@/src/lib/utils';
@@ -85,8 +84,8 @@ export function PersonaInsightsPanel({
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const plan = useMemo(
-    () => buildUpgradePlan(findings, { packages, triageNotes }),
-    [findings, packages, triageNotes]
+    () => (role === 'po' ? buildUpgradePlan(findings, { packages, triageNotes }) : []),
+    [role, findings, packages, triageNotes]
   );
   const policy = useMemo(
     () => evaluatePolicy(findings, triageNotes, policyConfig),
@@ -127,7 +126,7 @@ export function PersonaInsightsPanel({
     [findings, triageNotes]
   );
 
-  if (findings.length === 0 && scanHistory.length === 0) return null;
+  if (role === 'dev' || (findings.length === 0 && scanHistory.length === 0)) return null;
   const st = STATUS_STYLE[policy.status];
   const Icon = st.icon;
   const card = 'rounded-lg border border-border bg-card p-4 space-y-3';
@@ -158,24 +157,13 @@ export function PersonaInsightsPanel({
 
   return (
     <section aria-label="Persona insights" className="grid gap-4 md:grid-cols-2" data-testid="persona-insights">
-      {(role === 'dev' || role === 'po') && findings.length > 0 && (
+      {role === 'po' && findings.length > 0 && (
         <div className={card}>
           <div className="flex items-center justify-between">
             <h3 className="text-sm font-semibold flex items-center gap-1.5">
-              <Wrench className="h-4 w-4" /> {role === 'dev' ? 'Upgrade Planner' : 'Sprint Backlog Candidates'}
+              <Wrench className="h-4 w-4" /> Sprint Backlog Candidates
             </h3>
             <div className="flex gap-2">
-              {role === 'dev' && (
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={() =>
-                    triggerDownload(buildUpgradeCommands(plan), 'vulnlens-upgrade.sh', 'text/x-shellscript')
-                  }
-                >
-                  <Download className="h-3.5 w-3.5 mr-1" /> Commands
-                </Button>
-              )}
               <Button
                 size="sm"
                 variant="outline"
@@ -190,7 +178,7 @@ export function PersonaInsightsPanel({
           </p>
           <ul
             tabIndex={0}
-            aria-label="Upgrade plan steps"
+            aria-label="Sprint backlog upgrade candidates"
             className="space-y-1.5 max-h-56 overflow-y-auto text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded"
           >
             {plan.slice(0, 12).map((s) => (

@@ -28,6 +28,7 @@ import {
   parseGitHubActionsWorkflow,
   parseGoMod,
   parseGrypeJson,
+  parseMcpConfig,
   parseOwaspDependencyCheckXml,
   parsePackageJson,
   parsePackageLockJson,
@@ -157,6 +158,14 @@ const PARSER_STRATEGIES: Readonly<Record<SourceFileType, DocumentParserStrategy>
       packages,
       artifacts,
       summary: `${packages.length} GitHub Action${packages.length === 1 ? '' : 's'} + ${artifacts.length} supply-chain check${artifacts.length === 1 ? '' : 's'}`,
+    };
+  },
+  'mcp-config': (content, filename) => {
+    const { packages, artifacts } = parseMcpConfig(content, filename);
+    return {
+      packages,
+      artifacts,
+      summary: `${packages.length} MCP server package${packages.length === 1 ? '' : 's'} + ${artifacts.length} agentic security check${artifacts.length === 1 ? '' : 's'}`,
     };
   },
   Dockerfile: (content, filename) => {

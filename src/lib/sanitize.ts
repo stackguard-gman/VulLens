@@ -135,8 +135,8 @@ export function sanitizeTriageNotesMap(raw: unknown): Record<string, TriageNote>
 }
 
 /** Parses JSON while stripping prototype-pollution keys (`__proto__`, `constructor`, `prototype`). */
-export function safeJsonParse(content: string): unknown {
-  return JSON.parse(content, (key, value) => (FORBIDDEN_KEYS.has(key) ? undefined : value));
+export function safeJsonParse<T = unknown>(content: string): T {
+  return JSON.parse(content, (key, value) => (FORBIDDEN_KEYS.has(key) ? undefined : value)) as T;
 }
 
 const MAX_WORKSPACE_DOCUMENTS = 200;
