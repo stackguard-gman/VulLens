@@ -40,6 +40,15 @@ function extractPrimaryCve(advisory: OsvAdvisory): string {
   return (cve || advisory.id).toUpperCase();
 }
 
+/** The advisory's CVSS v4.0 vector, if it has a valid one (used by AIVSS). */
+function findCvssV4Vector(advisory: OsvAdvisory): string | undefined {
+  for (const sevItem of advisory.severity || []) {
+    const computed = calculateCvssBaseScore(sevItem?.score || '');
+    if (computed?.version === '4.0') return computed.vector;
+  }
+  return undefined;
+}
+
 function parseCvssFromAdvisory(advisory: OsvAdvisory): {
   severity: Severity;
   cvssScore: number;
@@ -397,6 +406,7 @@ export function correlateWorkspaceFindings(params: {
         .find(Boolean);
 
       const { severity, cvssScore, cvssVector, cvssSource } = parseCvssFromAdvisory(adv);
+      const cvssV4Vector = findCvssV4Vector(adv);
       const fixedVersion =
         extractFixedVersionFromAdvisory(adv, pkg.name, pkg.version) ||
         matchedVit?.fixedVersion ||
@@ -443,6 +453,7 @@ export function correlateWorkspaceFindings(params: {
         cvssScore,
         cvssVector,
         cvssSource,
+        ...(cvssV4Vector ? { cvssV4Vector } : {}),
         epssScore,
         epssPercentile,
         epssSource: 'ESTIMATED',
@@ -555,6 +566,8 @@ export function correlateWorkspaceFindings(params: {
       lifecycleState: isBuildDrift ? 'BUILD_DRIFT' : 'ACTIVE_VIT',
       severity: vit.riskRating,
       cvssScore: Number(cvssScore.toFixed(1)),
+      // A bundled advisory score is a real score; otherwise it is derived from the tracker's rating.
+      cvssSource: typeof bundledAdv?.database_specific?.cvss_score === 'number' ? 'OSV_SCORE' : 'ESTIMATED',
       cweIds,
       owaspCategory,
       owaspName,
@@ -649,6 +662,7 @@ export function correlateWorkspaceFindings(params: {
       lifecycleState: isBuildDrift ? 'BUILD_DRIFT' : 'PREDICTED_EARLY',
       severity: sev,
       cvssScore: Number(cvssScore.toFixed(1)),
+      cvssSource: typeof bundledAdv?.database_specific?.cvss_score === 'number' ? 'OSV_SCORE' : 'ESTIMATED',
       cweIds,
       owaspCategory,
       owaspName,
@@ -718,6 +732,7 @@ export function correlateWorkspaceFindings(params: {
       lifecycleState: 'BASE_IMAGE_RISK',
       severity: policy?.severity || 'MEDIUM',
       cvssScore: policy?.cvssScore || 5.5,
+      cvssSource: 'ESTIMATED',
       cweIds,
       owaspCategory,
       owaspName,

@@ -262,6 +262,11 @@ export interface CorrelatedFinding {
   cvssScore: number;
   cvssVector?: string;
   cvssSource?: 'CVSS_VECTOR' | 'OSV_SCORE' | 'ESTIMATED';
+  /**
+   * The advisory's CVSS v4.0 vector, when it publishes one. Kept even when another version's
+   * vector supplies cvssScore, because OWASP AIVSS is defined on CVSS v4.0 scores.
+   */
+  cvssV4Vector?: string;
   epssScore?: number;
   epssPercentile?: number;
   epssSource?: 'FIRST_LIVE' | 'ESTIMATED';
@@ -405,6 +410,13 @@ export interface PolicyEvaluationResult {
   readonly violations: PolicyViolation[];
 }
 
+/** The repo's Agentic AI profile for OWASP AIVSS v1.0, answered by a person. */
+export interface AgenticProfileSetting {
+  /** A valid `AIVSS:1.0/LC:_/CP:_/AP:_/RH:_/ES:_` vector; X marks an unanswered question. */
+  vector: string;
+  updatedAt: string;
+}
+
 export interface WorkspaceSnapshot {
   version: string;
   revision?: number;
@@ -420,6 +432,8 @@ export interface WorkspaceSnapshot {
   activeProfileId?: string;
   customProfiles?: TechStackProfile[];
   policyConfig?: PolicyConfig;
+  /** Null or absent: no profile, so AIVSS is not shown. */
+  agenticProfile?: AgenticProfileSetting | null;
   documents: IngestedDocument[];
   packages: ParsedPackage[];
   vitRecords: ServiceNowVitRecord[];
