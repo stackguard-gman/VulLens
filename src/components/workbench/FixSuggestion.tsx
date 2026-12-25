@@ -125,7 +125,10 @@ export function BumpBadge({ bump }: { readonly bump: UpgradeStep['bump'] }) {
 
 function CodeBlock({ text }: { readonly text: string }) {
   return (
-    <pre className="rounded-md border border-border bg-muted/50 px-3 py-2 text-xs font-mono text-foreground overflow-x-auto whitespace-pre">
+    <pre
+      tabIndex={0}
+      className="rounded-md border border-border bg-muted/50 px-3 py-2 text-xs font-mono text-foreground overflow-x-auto whitespace-pre focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+    >
       {text}
     </pre>
   );

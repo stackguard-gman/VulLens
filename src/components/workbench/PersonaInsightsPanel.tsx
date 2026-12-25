@@ -188,7 +188,11 @@ export function PersonaInsightsPanel({
           <p className="text-xs text-muted-foreground">
             {plan.length} package bump(s) resolve {new Set(plan.flatMap((p) => p.resolvesFindingIds)).size} finding(s).
           </p>
-          <ul className="space-y-1.5 max-h-56 overflow-y-auto text-xs">
+          <ul
+            tabIndex={0}
+            aria-label="Upgrade plan steps"
+            className="space-y-1.5 max-h-56 overflow-y-auto text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded"
+          >
             {plan.slice(0, 12).map((s) => (
               <li key={`${s.ecosystem}-${s.packageName}-${s.currentVersion}`} className="flex justify-between gap-2 border-b border-border/50 pb-1">
                 <span className="font-mono truncate">{s.packageName} {s.currentVersion} → {s.targetVersion}</span>
@@ -351,7 +355,11 @@ export function PersonaInsightsPanel({
             </div>
           )}
 
-          <ul className="space-y-1 max-h-40 overflow-y-auto text-xs">
+          <ul
+            tabIndex={0}
+            aria-label="Policy violations"
+            className="space-y-1 max-h-40 overflow-y-auto text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded"
+          >
             {policy.violations.slice(0, 10).map((v) => (
               <li key={`${v.rule}-${v.findingId}`}>
                 <span className="font-mono">{v.cveId}</span> {v.packageName} — {v.reason}
@@ -414,7 +422,11 @@ export function PersonaInsightsPanel({
           )}
 
           {scanHistory.length > 0 && (
-            <ul className="space-y-1 max-h-32 overflow-y-auto text-xs" aria-label="Recent scan snapshots">
+            <ul
+              tabIndex={0}
+              className="space-y-1 max-h-32 overflow-y-auto text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded"
+              aria-label="Recent scan snapshots"
+            >
               {scanHistory.slice(0, 5).map((entry) => (
                 <li
                   key={entry.id}
