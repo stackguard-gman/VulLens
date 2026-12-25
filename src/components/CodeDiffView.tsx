@@ -198,7 +198,10 @@ export function ManifestUpgradeDiff({
         </div>
         <CopyButton text={after} label="Copy patched snippet" />
       </div>
-      <div className="overflow-x-auto font-mono text-xs leading-6 py-2">
+      <div
+        tabIndex={0}
+        className="overflow-x-auto font-mono text-xs leading-6 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      >
         {beforeLines.map((line, i) => (
           <div key={`b-${i}`} className="flex px-3.5 bg-rose-500/10 dark:bg-rose-500/15">
             <span className="w-5 shrink-0 select-none text-rose-600 dark:text-rose-400 font-semibold">
@@ -254,7 +257,10 @@ export function SideBySideCodeDiff({
             Insecure Implementation
           </span>
         </div>
-        <div className="overflow-x-auto py-2.5 font-mono text-[12px] leading-6 flex-1">
+        <div
+          tabIndex={0}
+          className="overflow-x-auto py-2.5 font-mono text-[12px] leading-6 flex-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
           {vulnLines.map((line, i) => (
             <div key={i} className="flex px-3 hover:bg-rose-500/5">
               <span className="w-7 shrink-0 select-none text-right pr-3 text-slate-400 dark:text-slate-600 tabular-nums">
@@ -273,7 +279,10 @@ export function SideBySideCodeDiff({
           </span>
           <CopyButton text={remediatedCode} label="Copy secure code" />
         </div>
-        <div className="overflow-x-auto py-2.5 font-mono text-[12px] leading-6 flex-1">
+        <div
+          tabIndex={0}
+          className="overflow-x-auto py-2.5 font-mono text-[12px] leading-6 flex-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
           {safeLines.map((line, i) => (
             <div key={i} className="flex px-3 hover:bg-emerald-500/5">
               <span className="w-7 shrink-0 select-none text-right pr-3 text-slate-400 dark:text-slate-600 tabular-nums">

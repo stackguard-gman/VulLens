@@ -613,7 +613,10 @@ export function FindingDetailDrawer({
                       </button>
                     </div>
                   </div>
-                  <pre className="px-3.5 py-2.5 text-[11px] font-mono text-foreground overflow-x-auto leading-relaxed bg-card">
+                  <pre
+                    tabIndex={0}
+                    className="px-3.5 py-2.5 text-[11px] font-mono text-foreground overflow-x-auto leading-relaxed bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  >
                     {matchedRule.securityVerification.safeVerificationTest}
                   </pre>
                   <div className="px-3.5 py-2 border-t border-border/70 text-[11px] text-emerald-700 dark:text-emerald-400 leading-relaxed">
@@ -642,7 +645,7 @@ export function FindingDetailDrawer({
               <div className="space-y-1">
                 <label className="text-[11px] text-muted-foreground">Disposition</label>
                 <Select value={status} onValueChange={(v) => setStatus(v as TriageStatus)}>
-                  <SelectTrigger>
+                  <SelectTrigger aria-label="Disposition">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>

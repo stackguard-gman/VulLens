@@ -539,7 +539,7 @@ export function UploadAndSettingsView({
                     else setPasteFilename(next);
                   }}
                 >
-                  <SelectTrigger>
+                  <SelectTrigger aria-label="Manifest format">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>

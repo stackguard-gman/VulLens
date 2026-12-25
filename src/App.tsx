@@ -2,7 +2,6 @@ import { Suspense, lazy, useState } from 'react';
 import { Trash2 } from 'lucide-react';
 import { ErrorBoundary } from '@/src/components/ErrorBoundary';
 import { HomeLandingView } from '@/src/components/HomeLandingView';
-import { RoleWorkbenchView } from '@/src/components/RoleWorkbenchView';
 import { WorkspaceHeader } from '@/src/components/WorkspaceHeader';
 import { Button } from '@/src/components/ui/button';
 import {
@@ -21,6 +20,9 @@ import { cn } from '@/src/lib/utils';
 import { SECURE_CODING_RULES } from '@/src/rules';
 import type { CorrelatedFinding, RadarVulnerability } from '@/src/types/vulnlens';
 
+const RoleWorkbenchView = lazy(() =>
+  import('@/src/components/RoleWorkbenchView').then((m) => ({ default: m.RoleWorkbenchView }))
+);
 const ThreatRadarPage = lazy(() =>
   import('@/src/components/ThreatRadarPage').then((m) => ({ default: m.ThreatRadarPage }))
 );
@@ -169,45 +171,44 @@ export default function App() {
                 />
               )}
 
-              {ws.activeScreen === 'repo' && (
-                <RoleWorkbenchView
-                  userRole={ws.userRole}
-                  packages={ws.packages}
-                  vitRecords={ws.vitRecords}
-                  findings={ws.findings}
-                  triageNotes={ws.triageNotes}
-                  scanHistory={ws.scanHistory}
-                  isScanning={ws.isScanning}
-                  scanStatusText={ws.scanStatusText}
-                  radarItems={ws.radarItems}
-                  intelligenceSource={ws.intelligenceSource}
-                  networkMode={ws.networkMode}
-                  profiles={ws.allProfiles}
-                  activeProfileId={ws.activeProfileId}
-                  radarLastSyncedAt={ws.radarLastSyncedAt}
-                  radarStatuses={ws.radarStatuses}
-                  alertCvssThreshold={ws.alertCvssThreshold}
-                  policyConfig={ws.policyConfig}
-                  onUpdatePolicyConfig={ws.setPolicyConfig}
-                  agenticProfile={ws.agenticProfile}
-                  onChangeAgenticProfile={ws.setAgenticProfile}
-                  onBulkSaveTriageNotes={ws.handleBulkSaveTriageNotes}
-                  browserNotificationsEnabled={ws.browserNotificationsEnabled}
-                  onChangeAlertCvssThreshold={ws.setAlertCvssThreshold}
-                  onToggleBrowserNotifications={() => void ws.handleToggleBrowserNotifications()}
-                  onSelectDetail={setSelectedDetail}
-                  onOpenComparatorRule={(ruleId) => {
-                    setComparatorRuleId(ruleId);
-                    ws.setActiveScreen('fixes');
-                  }}
-                  onLoadSampleSandbox={() => void ws.handleLoadSampleSandbox()}
-                  onGoToUpload={() => ws.setActiveScreen('settings')}
-                  onNavigateScreen={ws.setActiveScreen}
-                />
-              )}
-
               <ErrorBoundary key={ws.activeScreen}>
                 <Suspense fallback={<ViewFallback />}>
+                {ws.activeScreen === 'repo' && (
+                  <RoleWorkbenchView
+                    userRole={ws.userRole}
+                    packages={ws.packages}
+                    vitRecords={ws.vitRecords}
+                    findings={ws.findings}
+                    triageNotes={ws.triageNotes}
+                    scanHistory={ws.scanHistory}
+                    isScanning={ws.isScanning}
+                    scanStatusText={ws.scanStatusText}
+                    radarItems={ws.radarItems}
+                    intelligenceSource={ws.intelligenceSource}
+                    networkMode={ws.networkMode}
+                    profiles={ws.allProfiles}
+                    activeProfileId={ws.activeProfileId}
+                    radarLastSyncedAt={ws.radarLastSyncedAt}
+                    radarStatuses={ws.radarStatuses}
+                    alertCvssThreshold={ws.alertCvssThreshold}
+                    policyConfig={ws.policyConfig}
+                    onUpdatePolicyConfig={ws.setPolicyConfig}
+                    agenticProfile={ws.agenticProfile}
+                    onChangeAgenticProfile={ws.setAgenticProfile}
+                    onBulkSaveTriageNotes={ws.handleBulkSaveTriageNotes}
+                    browserNotificationsEnabled={ws.browserNotificationsEnabled}
+                    onChangeAlertCvssThreshold={ws.setAlertCvssThreshold}
+                    onToggleBrowserNotifications={() => void ws.handleToggleBrowserNotifications()}
+                    onSelectDetail={setSelectedDetail}
+                    onOpenComparatorRule={(ruleId) => {
+                      setComparatorRuleId(ruleId);
+                      ws.setActiveScreen('fixes');
+                    }}
+                    onLoadSampleSandbox={() => void ws.handleLoadSampleSandbox()}
+                    onGoToUpload={() => ws.setActiveScreen('settings')}
+                    onNavigateScreen={ws.setActiveScreen}
+                  />
+                )}
                 {ws.activeScreen === 'radar' && (
                   <ThreatRadarPage
                     radarItems={ws.radarItems}
