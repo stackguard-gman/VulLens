@@ -301,6 +301,8 @@ export default function App() {
               <FindingDetailDrawer
                 finding={selectedDetail}
                 triageNote={ws.triageNotes[selectedDetail.id]}
+                allFindings={ws.findings}
+                packages={ws.packages}
                 onClose={() => setSelectedDetail(null)}
                 onSaveTriageNote={ws.handleSaveTriageNote}
                 onOpenComparatorRule={(ruleId) => {
