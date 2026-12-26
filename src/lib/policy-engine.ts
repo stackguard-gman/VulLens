@@ -1,4 +1,6 @@
+import { assessFinding, parseAivssVector } from '@/src/lib/aivss';
 import type {
+  AgenticProfileSetting,
   CorrelatedFinding,
   PolicyConfig,
   PolicyEvaluationResult,
@@ -40,11 +42,17 @@ export function parsePolicyConfig(raw: unknown): PolicyConfig {
     const v = r[k];
     return typeof v === 'number' && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d;
   };
+  const rawAivss = r.maxAivssThreshold;
+  const maxAivssThreshold =
+    typeof rawAivss === 'number' && Number.isFinite(rawAivss) && rawAivss > 0
+      ? Math.min(10, Math.max(0.1, Number(rawAivss.toFixed(1))))
+      : undefined;
   return {
     id: typeof r.id === 'string' ? r.id.slice(0, 64) : DEFAULT_POLICY.id,
     name: typeof r.name === 'string' ? r.name.slice(0, 120) : DEFAULT_POLICY.name,
     failOnCisaKev: bool('failOnCisaKev', DEFAULT_POLICY.failOnCisaKev),
     maxCvssThreshold: num('maxCvssThreshold', DEFAULT_POLICY.maxCvssThreshold, 0, 10),
+    ...(maxAivssThreshold !== undefined ? { maxAivssThreshold } : {}),
     minEpssForGate: num('minEpssForGate', DEFAULT_POLICY.minEpssForGate, 0, 1),
     blockOnSlaOverdue: bool('blockOnSlaOverdue', DEFAULT_POLICY.blockOnSlaOverdue),
     blockOnUnpinnedActions: bool('blockOnUnpinnedActions', DEFAULT_POLICY.blockOnUnpinnedActions),
@@ -58,12 +66,15 @@ export function evaluatePolicy(
   findings: CorrelatedFinding[],
   triageNotes: Record<string, TriageNote>,
   policy: PolicyConfig = DEFAULT_POLICY,
-  today: string = new Date().toISOString().slice(0, 10)
+  today: string = new Date().toISOString().slice(0, 10),
+  agenticProfile?: AgenticProfileSetting | null
 ): PolicyEvaluationResult {
   const violations: PolicyViolation[] = [];
   let waived = 0;
   let expired = 0;
   let evaluated = 0;
+  const parsedResult = agenticProfile ? parseAivssVector(agenticProfile.vector) : null;
+  const parsedAgentic = parsedResult?.ok ? parsedResult.profile : null;
 
   for (const f of findings) {
     if (policy.ignoreDevDependencies && f.scope === 'dev') continue;
@@ -92,6 +103,22 @@ export function evaluatePolicy(
       (f.epssScore ?? 0) >= policy.minEpssForGate
     ) {
       add('CVSS_EPSS_THRESHOLD', `CVSS ${f.cvssScore.toFixed(1)} ≥ ${policy.maxCvssThreshold}`);
+    }
+    if (
+      parsedAgentic &&
+      typeof policy.maxAivssThreshold === 'number' &&
+      policy.maxAivssThreshold > 0
+    ) {
+      const aivss = assessFinding(f, parsedAgentic);
+      if (aivss.aivss >= policy.maxAivssThreshold) {
+        const rangeNote = aivss.provisional
+          ? ` (provisional ${aivss.aivssMin.toFixed(1)}–${aivss.aivssMax.toFixed(1)})`
+          : '';
+        add(
+          'AIVSS_THRESHOLD',
+          `AIVSS ${aivss.aivss.toFixed(1)} ≥ ${policy.maxAivssThreshold} [${aivss.effectClass}${rangeNote}]`
+        );
+      }
     }
     if (policy.blockOnSlaOverdue && typeof f.slaDaysRemaining === 'number' && f.slaDaysRemaining < 0) {
       add('SLA_OVERDUE', `SLA overdue by ${Math.abs(f.slaDaysRemaining)} day(s)`);

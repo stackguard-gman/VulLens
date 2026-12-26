@@ -31,8 +31,10 @@ import {
   TRIAGE_STATUS_OPTIONS,
   VEX_JUSTIFICATION_OPTIONS,
 } from '@/src/lib/triage';
+import { assessFinding, parseAivssVector, type AivssAssessment } from '@/src/lib/aivss';
 import { cn } from '@/src/lib/utils';
 import type {
+  AgenticProfileSetting,
   CorrelatedFinding,
   LifecycleState,
   Severity,
@@ -42,7 +44,7 @@ import type {
   VexJustification,
 } from '@/src/types/vulnlens';
 
-type SortField = 'cvss' | 'age' | 'package';
+type SortField = 'cvss' | 'aivss' | 'age' | 'package';
 type SortDirection = 'asc' | 'desc';
 
 interface RepoFindingsTableProps {
@@ -50,6 +52,7 @@ interface RepoFindingsTableProps {
   readonly findings: CorrelatedFinding[];
   readonly filteredFindings: CorrelatedFinding[];
   readonly triageNotes: Record<string, TriageNote>;
+  readonly agenticProfile?: AgenticProfileSetting | null;
   readonly isScanning: boolean;
   readonly repoSearch: string;
   readonly severityFilter: string;
@@ -117,6 +120,7 @@ export const RepoFindingsTable = React.memo(function RepoFindingsTable({
   findings,
   filteredFindings,
   triageNotes,
+  agenticProfile,
   isScanning,
   repoSearch,
   severityFilter,
@@ -160,6 +164,27 @@ export const RepoFindingsTable = React.memo(function RepoFindingsTable({
   const [bulkWaiverDate, setBulkWaiverDate] = useState('');
   const [bulkNote, setBulkNote] = useState('');
 
+  const parsedAgentic = useMemo(() => {
+    if (!agenticProfile) return null;
+    const res = parseAivssVector(agenticProfile.vector);
+    return res.ok ? res.profile : null;
+  }, [agenticProfile]);
+
+  const aivssById = useMemo(() => {
+    const map = new Map<string, AivssAssessment>();
+    if (!parsedAgentic) return map;
+    for (const f of filteredFindings) {
+      map.set(f.id, assessFinding(f, parsedAgentic));
+    }
+    return map;
+  }, [filteredFindings, parsedAgentic]);
+
+  useEffect(() => {
+    if (!parsedAgentic && sortField === 'aivss') {
+      setSortField('cvss');
+    }
+  }, [parsedAgentic, sortField]);
+
   const toggleSort = (field: SortField) => {
     setPage(1);
     if (sortField === field) {
@@ -182,6 +207,11 @@ export const RepoFindingsTable = React.memo(function RepoFindingsTable({
   const sortedFindings = useMemo(() => {
     const dir = sortDir === 'asc' ? 1 : -1;
     return [...filteredFindings].sort((a, b) => {
+      if (sortField === 'aivss' && parsedAgentic) {
+        const aScore = aivssById.get(a.id)?.aivss ?? a.cvssScore;
+        const bScore = aivssById.get(b.id)?.aivss ?? b.cvssScore;
+        return (aScore - bScore) * dir;
+      }
       if (sortField === 'age') {
         return ((a.agingDays ?? 0) - (b.agingDays ?? 0)) * dir;
       }
@@ -190,7 +220,7 @@ export const RepoFindingsTable = React.memo(function RepoFindingsTable({
       }
       return (a.cvssScore - b.cvssScore) * dir;
     });
-  }, [filteredFindings, sortDir, sortField]);
+  }, [filteredFindings, sortDir, sortField, parsedAgentic, aivssById]);
 
   // Reset pagination cleanly when filters, role, or dataset shrink
   useEffect(() => {
@@ -559,14 +589,27 @@ export const RepoFindingsTable = React.memo(function RepoFindingsTable({
                   </th>
                 )}
                 <th className="py-2.5 px-4 whitespace-nowrap">
-                  <button
-                    type="button"
-                    onClick={() => toggleSort('cvss')}
-                    className="inline-flex items-center gap-1 hover:text-foreground cursor-pointer"
-                  >
-                    <span>Severity &amp; CVSS</span>
-                    {renderSortIcon('cvss')}
-                  </button>
+                  <div className="inline-flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => toggleSort('cvss')}
+                      className="inline-flex items-center gap-1 hover:text-foreground cursor-pointer"
+                    >
+                      <span>Severity &amp; CVSS</span>
+                      {renderSortIcon('cvss')}
+                    </button>
+                    {parsedAgentic && (
+                      <button
+                        type="button"
+                        onClick={() => toggleSort('aivss')}
+                        className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-semibold text-violet-700 dark:text-violet-300 hover:bg-violet-100 dark:hover:bg-violet-900/40 cursor-pointer"
+                        title="Sort findings by OWASP AIVSS v1.0 score"
+                      >
+                        <span>AIVSS</span>
+                        {renderSortIcon('aivss')}
+                      </button>
+                    )}
+                  </div>
                 </th>
                 {userRole === 'dev' && (
                   <>
@@ -782,6 +825,23 @@ export const RepoFindingsTable = React.memo(function RepoFindingsTable({
                           </span>
                           <span className="text-xs text-foreground">{f.cvssScore.toFixed(1)}</span>
                         </div>
+                        {(() => {
+                          const aivss = aivssById.get(f.id);
+                          if (!aivss) return null;
+                          return (
+                            <div
+                              data-testid="finding-aivss-badge"
+                              className="mt-0.5 font-mono tabular-nums text-[11px] font-medium text-violet-700 dark:text-violet-300"
+                              title={`OWASP AIVSS v1.0 (${aivss.band}) · ${aivss.asi}${aivss.approximate ? ' · approximate' : ''}`}
+                            >
+                              AIVSS{' '}
+                              {aivss.provisional
+                                ? `${aivss.aivssMin.toFixed(1)}–${aivss.aivssMax.toFixed(1)}`
+                                : aivss.aivss.toFixed(1)}{' '}
+                              <span className="text-[10px] opacity-80">[{aivss.effectClass}]</span>
+                            </div>
+                          );
+                        })()}
                         {f.kevEntry && (
                           <div className="mt-0.5 text-[11px] font-semibold text-rose-700 dark:text-rose-400">
                             CISA KEV

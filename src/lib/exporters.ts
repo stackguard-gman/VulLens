@@ -1,4 +1,6 @@
+import { assessFinding, parseAivssVector } from '@/src/lib/aivss';
 import type {
+  AgenticProfileSetting,
   CorrelatedFinding,
   ParsedPackage,
   RadarVulnerability,
@@ -53,13 +55,22 @@ export function escapeMarkdownCell(value: unknown): string {
     .trim();
 }
 
-export function exportFindingsToCsv(
+function resolveAgenticProfile(agenticProfile?: AgenticProfileSetting | null) {
+  if (!agenticProfile) return null;
+  const res = parseAivssVector(agenticProfile.vector);
+  return res.ok ? res.profile : null;
+}
+
+export function buildFindingsCsvString(
   findings: CorrelatedFinding[],
-  triageNotes: Record<string, TriageNote>
-): void {
+  triageNotes: Record<string, TriageNote>,
+  agenticProfile?: AgenticProfileSetting | null
+): string {
+  const parsedAgentic = resolveAgenticProfile(agenticProfile);
   const headers = [
     'Severity',
     'CVSS',
+    ...(parsedAgentic ? ['AIVSS', 'AIVSS Effect Class', 'AIVSS Vector'] : []),
     'CVE',
     'Repository / Source',
     'Vulnerability Type',
@@ -86,6 +97,12 @@ export function exportFindingsToCsv(
 
   const rows = findings.map((f) => {
     const note = triageNotes[f.id];
+    const aivss = parsedAgentic ? assessFinding(f, parsedAgentic) : null;
+    const aivssScoreCell = aivss
+      ? aivss.provisional
+        ? `${aivss.aivssMin.toFixed(1)}-${aivss.aivssMax.toFixed(1)}`
+        : aivss.aivss.toFixed(1)
+      : '';
     const repoSource = f.vitRecord?.configurationItem
       ? f.manifestSource || f.artifactSource
         ? `${f.vitRecord.configurationItem} (${f.manifestSource || f.artifactSource})`
@@ -104,6 +121,7 @@ export function exportFindingsToCsv(
     return [
       f.severity,
       f.cvssScore.toFixed(1),
+      ...(aivss ? [aivssScoreCell, aivss.effectClass, aivss.agenticVector] : []),
       f.cveId,
       repoSource,
       vulnType,
@@ -131,7 +149,15 @@ export function exportFindingsToCsv(
       .join(',');
   });
 
-  const csv = [headers.map(sanitizeCsvCell).join(','), ...rows].join('\n');
+  return [headers.map(sanitizeCsvCell).join(','), ...rows].join('\n');
+}
+
+export function exportFindingsToCsv(
+  findings: CorrelatedFinding[],
+  triageNotes: Record<string, TriageNote>,
+  agenticProfile?: AgenticProfileSetting | null
+): void {
+  const csv = buildFindingsCsvString(findings, triageNotes, agenticProfile);
   const dateStamp = new Date().toISOString().slice(0, 10);
   triggerDownload(csv, `vulnlens-findings-${dateStamp}.csv`, 'text/csv;charset=utf-8');
 }
@@ -249,9 +275,11 @@ export function exportSingleFindingJson(
 
 export function exportActionPlanToMarkdown(
   findings: CorrelatedFinding[],
-  triageNotes: Record<string, TriageNote>
+  triageNotes: Record<string, TriageNote>,
+  agenticProfile?: AgenticProfileSetting | null
 ): void {
   const dateStamp = new Date().toISOString().slice(0, 10);
+  const parsedAgentic = resolveAgenticProfile(agenticProfile);
   const kevCount = findings.filter((f) => f.kevEntry).length;
   const earlyCount = findings.filter((f) => f.lifecycleState === 'PREDICTED_EARLY').length;
   const driftCount = findings.filter((f) => f.lifecycleState === 'BUILD_DRIFT').length;
@@ -268,6 +296,9 @@ export function exportActionPlanToMarkdown(
     `- **Predicted Early Warnings (Pre-VIT):** ${earlyCount}`,
     `- **Build Drift (Patched in Git, Stale in Prod):** ${driftCount}`,
     `- **Container Base Image Risks:** ${baseImgCount}`,
+    ...(parsedAgentic && agenticProfile
+      ? [`- **OWASP AIVSS v1.0 Agentic Profile:** \`${escapeMarkdownCell(agenticProfile.vector)}\``]
+      : []),
     ``,
     `## Prioritized Remediation Queue`,
     ``,
@@ -276,6 +307,14 @@ export function exportActionPlanToMarkdown(
   ];
 
   for (const f of findings) {
+    const aivss = parsedAgentic ? assessFinding(f, parsedAgentic) : null;
+    const aivssTag = aivss
+      ? ` · AIVSS ${
+          aivss.provisional
+            ? `${aivss.aivssMin.toFixed(1)}–${aivss.aivssMax.toFixed(1)}`
+            : aivss.aivss.toFixed(1)
+        } (${aivss.effectClass})`
+      : '';
     const pathStr = `${escapeMarkdownCell(f.manifestVersion || '—')} -> ${escapeMarkdownCell(f.artifactVersion || f.vitVersion || '—')} -> ${escapeMarkdownCell(f.fixedVersion || 'TBD')}`;
     const kevStr = f.kevEntry
       ? `YES (Due ${escapeMarkdownCell(f.kevEntry.dueDate)}, Ransomware: ${escapeMarkdownCell(f.kevEntry.knownRansomwareCampaignUse)})`
@@ -284,7 +323,7 @@ export function exportActionPlanToMarkdown(
       ? `${escapeMarkdownCell(f.vitRecord.vitNumber)} (${escapeMarkdownCell(f.vitRecord.state)})`
       : 'Pre-VIT';
     lines.push(
-      `| **${escapeMarkdownCell(f.severity)}** (${f.cvssScore.toFixed(1)}) | \`${escapeMarkdownCell(f.cveId)}\` | \`${escapeMarkdownCell(f.packageName)}\` | ${escapeMarkdownCell(f.ecosystem)} | \`${escapeMarkdownCell(f.lifecycleState)}\` | \`${pathStr}\` | ${kevStr} | ${vitStr} | ${escapeMarkdownCell(f.owaspCategory)} |`
+      `| **${escapeMarkdownCell(f.severity)}** (${f.cvssScore.toFixed(1)}${aivssTag}) | \`${escapeMarkdownCell(f.cveId)}\` | \`${escapeMarkdownCell(f.packageName)}\` | ${escapeMarkdownCell(f.ecosystem)} | \`${escapeMarkdownCell(f.lifecycleState)}\` | \`${pathStr}\` | ${kevStr} | ${vitStr} | ${escapeMarkdownCell(f.owaspCategory)} |`
     );
   }
 
@@ -292,9 +331,18 @@ export function exportActionPlanToMarkdown(
 
   for (const f of findings) {
     const note = triageNotes[f.id];
+    const aivss = parsedAgentic ? assessFinding(f, parsedAgentic) : null;
     lines.push(
       `### ${escapeMarkdownCell(f.cveId)} — ${escapeMarkdownCell(f.packageName)} (${escapeMarkdownCell(f.severity)}, ${escapeMarkdownCell(f.lifecycleState)})`
     );
+    if (aivss) {
+      const scoreRange = aivss.provisional
+        ? `${aivss.aivssMin.toFixed(1)}–${aivss.aivssMax.toFixed(1)} (provisional)`
+        : aivss.aivss.toFixed(1);
+      lines.push(
+        `- **OWASP AIVSS v1.0:** ${scoreRange} (${aivss.band}) · Effect Class \`${aivss.effectClass}\` · ${aivss.asi} · Vector \`${escapeMarkdownCell(aivss.agenticVector)}\`${aivss.approximate ? ' (approximate from non-v4 CVSS)' : ''}`
+      );
+    }
     lines.push(
       `- **OWASP / ASVS / CWE:** ${escapeMarkdownCell(f.owaspCategory)} (${escapeMarkdownCell(f.owaspName)}) · ${escapeMarkdownCell(f.owaspAsvs || 'ASVS V14.2')} · ${escapeMarkdownCell(f.cweIds.join(', '))}`
     );
@@ -455,8 +503,10 @@ export function exportExecutiveSummaryReport(
  */
 export function buildSarifReportPayload(
   findings: CorrelatedFinding[],
-  triageNotes: Record<string, TriageNote>
+  triageNotes: Record<string, TriageNote>,
+  agenticProfile?: AgenticProfileSetting | null
 ): Record<string, unknown> {
+  const parsedAgentic = resolveAgenticProfile(agenticProfile);
   const rulesMap = new Map<string, Record<string, unknown>>();
   const results: Array<Record<string, unknown>> = [];
 
@@ -468,6 +518,7 @@ export function buildSarifReportPayload(
 
   for (const f of findings) {
     const ruleId = f.cveId || f.advisoryId;
+    const aivss = parsedAgentic ? assessFinding(f, parsedAgentic) : null;
     if (!rulesMap.has(ruleId)) {
       rulesMap.set(ruleId, {
         id: ruleId,
@@ -485,17 +536,25 @@ export function buildSarifReportPayload(
             f.owaspCategory,
             ...(f.cweIds || []),
             ...(f.kevEntry ? ['CISA-KEV'] : []),
+            ...(aivss ? ['OWASP-AIVSS', aivss.asi] : []),
           ],
         },
       });
     }
 
     const note = triageNotes[f.id];
+    const aivssSuffix = aivss
+      ? `, AIVSS ${
+          aivss.provisional
+            ? `${aivss.aivssMin.toFixed(1)}-${aivss.aivssMax.toFixed(1)}`
+            : aivss.aivss.toFixed(1)
+        } [${aivss.effectClass}]`
+      : '';
     results.push({
       ruleId,
       level: sarifLevel(f.severity),
       message: {
-        text: `${ruleId} (${f.severity}, CVSS ${f.cvssScore.toFixed(1)}) in ${f.packageName}@${
+        text: `${ruleId} (${f.severity}, CVSS ${f.cvssScore.toFixed(1)}${aivssSuffix}) in ${f.packageName}@${
           f.manifestVersion || f.artifactVersion || 'detected'
         }. Target fix: ${f.fixedVersion || 'Verify patched release'}. Lifecycle: ${f.lifecycleState}.`,
       },
@@ -516,6 +575,16 @@ export function buildSarifReportPayload(
         serviceNowVit: f.vitRecord?.vitNumber || null,
         triageStatus: note?.status || 'OPEN',
         triageOwner: note?.owner || f.vitRecord?.assignmentGroup || null,
+        ...(aivss
+          ? {
+              aivssScore: aivss.aivss,
+              aivssRange: [aivss.aivssMin, aivss.aivssMax],
+              aivssEffectClass: aivss.effectClass,
+              aivssVector: aivss.agenticVector,
+              aivssAsi: aivss.asi,
+              aivssApproximate: aivss.approximate,
+            }
+          : {}),
       },
     });
   }
@@ -529,7 +598,7 @@ export function buildSarifReportPayload(
           driver: {
             name: 'VulnLens',
             informationUri: 'https://github.com/stackguard-gman/VulLens',
-            version: '2.0.0',
+            version: '2.1.0',
             rules: Array.from(rulesMap.values()),
           },
         },
@@ -545,10 +614,11 @@ export function buildSarifReportPayload(
  */
 export function exportFindingsToSarif(
   findings: CorrelatedFinding[],
-  triageNotes: Record<string, TriageNote>
+  triageNotes: Record<string, TriageNote>,
+  agenticProfile?: AgenticProfileSetting | null
 ): void {
   const dateStamp = new Date().toISOString().slice(0, 10);
-  const sarif = buildSarifReportPayload(findings, triageNotes);
+  const sarif = buildSarifReportPayload(findings, triageNotes, agenticProfile);
 
   triggerDownload(
     JSON.stringify(sarif, null, 2),
@@ -695,7 +765,7 @@ export function buildCycloneDxSbomVexPayload(
           {
             type: 'application',
             name: 'VulnLens',
-            version: '2.0.0',
+            version: '2.1.0',
           },
         ],
       },

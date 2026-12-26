@@ -85,7 +85,7 @@ permissions:
 
 steps:
   - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-  - uses: stackguard-gman/VulLens@v2.0.0
+  - uses: stackguard-gman/VulLens@v2.1.0
     with:
       root: '.'
       policy: '.vulnlens-policy.json'
