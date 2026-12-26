@@ -381,6 +381,7 @@ export interface PolicyConfig {
   readonly name: string;
   readonly failOnCisaKev: boolean;
   readonly maxCvssThreshold: number; // e.g., 8.0
+  readonly maxAivssThreshold?: number; // optional OWASP AIVSS v1.0 gate when an Agentic AI profile is set
   readonly minEpssForGate: number; // e.g., 0.0 (any) or 0.20 (20%+)
   readonly blockOnSlaOverdue: boolean;
   readonly blockOnUnpinnedActions: boolean;
@@ -393,6 +394,7 @@ export interface PolicyViolation {
   readonly rule:
     | 'CISA_KEV'
     | 'CVSS_EPSS_THRESHOLD'
+    | 'AIVSS_THRESHOLD'
     | 'SLA_OVERDUE'
     | 'UNPINNED_ACTION'
     | 'EOL_BASE_IMAGE'

@@ -304,6 +304,7 @@ export default function App() {
                 triageNote={ws.triageNotes[selectedDetail.id]}
                 allFindings={ws.findings}
                 packages={ws.packages}
+                agenticProfile={ws.agenticProfile}
                 onClose={() => setSelectedDetail(null)}
                 onSaveTriageNote={ws.handleSaveTriageNote}
                 onOpenComparatorRule={(ruleId) => {

@@ -3,6 +3,18 @@
 All notable changes to **VulnLens** are documented here following [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Tagged releases (`vX.Y.Z`) automatically publish a self-contained offline bundle, CycloneDX SBOM, `THIRD_PARTY_NOTICES.md`, hardened GHCR container image, and signed GitHub build-provenance attestations (`gh attestation verify vulnlens-offline-bundle.tgz -R stackguard-gman/VulLens`).
 
+## [2.1.0] — 2026-12-26
+
+### Added
+- **OWASP AIVSS v1.0 End-to-End Risk Scoring** (`src/lib/aivss.ts`, `AgenticProfilePanel.tsx`, `RepoFindingsTable.tsx`, `FindingDetailDrawer.tsx`, `policy-engine.ts`, `exporters.ts`): Full agentic AI context profiling (`LC`/`CP`/`AP`/`RH`/`ES` metrics with automatic AI framework detection), side-by-side CVSS + AIVSS badges and sorting in the Repo Findings Table, detailed AIVSS v1.0 breakdown cards in the Finding Detail Drawer, `Max AIVSS` threshold enforcement in the Policy Gate (`.vulnlens-policy.json`), and AIVSS metadata across SARIF 2.1.0, CSV, and Markdown Remediation Action Plan exports.
+- **FIRST CVSS v4.0 MacroVector Scoring Engine** (`src/lib/cvss.ts`, `src/data/cvss4-macrovector.ts`): Exact client-side CVSS v4.0 calculation alongside CVSS v3.x with source transparency badges.
+- **Copy-Ready Fix Plan & Ecosystem Upgrade Planner** (`src/components/workbench/FixPlanPanel.tsx`, `src/components/workbench/FixSuggestion.tsx`, `src/lib/upgrade-planner.ts`): Consolidated remediation steps with copyable CLI commands, Ticket CSV export, and manifest diffs.
+- **OWASP Agentic AI Rules & MCP Config Security Audit** (`src/rules/agentic-ai.json`, `src/lib/parsers/mcp-config.ts`): 6 OWASP Agentic AI secure coding rules in the Comparator plus automatic Model Context Protocol (`mcp.json`, `.mcp.json`, `claude_desktop_config.json`) configuration auditing (`MCP-UNPINNED-NPX`, `MCP-HARDCODED-SECRET`, `MCP-INSECURE-TRANSPORT`, `MCP-EXCESSIVE-SCOPE`).
+
+### Changed & Hardened
+- **Bundle Headroom & Accessibility**: Lazy-loaded `RoleWorkbenchView` (reclaiming ~36 kB gzip initial JS headroom), expanded `@axe-core/playwright` WCAG 2.1 A/AA coverage across Home, Repo Queue, Finding Detail Drawer, Agentic Profile, and Upload & Settings, and pinned `"engines": { "node": ">=22.8.0" }`.
+- **Container & CI Modernization**: Updated Docker base images to `node:26-alpine` and `nginxinc/nginx-unprivileged:1.31-alpine`, modernized CI templates to `actions/checkout@v6` + `actions/setup-node@v6`, and hardened live-site smoke checks against unauthenticated third-party API rate limits.
+
 ## [2.0.0] — 2026-12-23
 
 ### Added

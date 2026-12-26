@@ -78,4 +78,60 @@ test.describe('Agentic AI profile', () => {
     await page.getByTestId('agentic-profile-panel').getByRole('button', { name: 'Clear' }).click();
     await expect(page.getByTestId('agentic-profile-panel')).toContainText(/Not set/);
   });
+
+  test('renders AIVSS score in findings table and detail drawer when profile is active', async ({ page }) => {
+    await page.goto('/');
+    await page.getByRole('button', { name: /Air-Gap|Live Mode/i }).first().click();
+    await page.getByRole('button', { name: /Upload|Settings/i }).first().click();
+    await page.locator('input[type="file"]').first().setInputFiles([
+      {
+        name: 'requirements.txt',
+        mimeType: 'text/plain',
+        buffer: Buffer.from(REQUIREMENTS),
+      },
+      {
+        name: 'package-lock.json',
+        mimeType: 'application/json',
+        buffer: Buffer.from(
+          JSON.stringify({
+            name: 'agent-app',
+            lockfileVersion: 3,
+            packages: {
+              '': { name: 'agent-app', version: '1.0.0' },
+              'node_modules/lodash': { version: '4.17.20' },
+            },
+          })
+        ),
+      },
+    ]);
+    await page.getByRole('button', { name: /Repo|Workbench|Findings/i }).first().click();
+
+    const panel = page.getByTestId('agentic-profile-panel');
+    await expect(panel).toBeVisible({ timeout: 10_000 });
+    await panel.getByRole('button', { name: 'Use 4 suggestions' }).click();
+    await expect(panel.getByTestId('agentic-effect-class')).toHaveText('Effect Class A2 · Substantial');
+
+    const aivssBadge = page.getByTestId('finding-aivss-badge').first();
+    await expect(aivssBadge).toBeVisible({ timeout: 10_000 });
+    await expect(aivssBadge).toContainText(/AIVSS \d+\.\d/);
+    await expect(aivssBadge).toContainText('[A2]');
+
+    // Open the finding detail drawer and verify the AIVSS breakdown card renders cleanly
+    await aivssBadge.click();
+    const drawerCard = page.getByTestId('aivss-drawer-card');
+    await expect(drawerCard).toBeVisible({ timeout: 5_000 });
+    await expect(drawerCard).toContainText('OWASP AIVSS v1.0');
+    await expect(drawerCard).toContainText('A2 · Substantial');
+    await expect(drawerCard).toContainText('AIVSS:1.0/LC:I/CP:C/AP:C/RH:X/ES:W');
+
+    const axe = await new AxeBuilder({ page })
+      .include('[data-testid="aivss-drawer-card"]')
+      .withTags(['wcag2a', 'wcag2aa'])
+      .analyze();
+    expect(
+      axe.violations
+        .filter((v) => v.impact === 'serious' || v.impact === 'critical')
+        .map((v) => `${v.id}: ${v.help}`)
+    ).toEqual([]);
+  });
 });

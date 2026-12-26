@@ -28,7 +28,14 @@ import {
   buildUpgradePlan,
 } from '@/src/lib/upgrade-planner';
 import { cn } from '@/src/lib/utils';
-import type { CorrelatedFinding, ParsedPackage, PolicyConfig, TriageNote, UserRole } from '@/src/types/vulnlens';
+import type {
+  AgenticProfileSetting,
+  CorrelatedFinding,
+  ParsedPackage,
+  PolicyConfig,
+  TriageNote,
+  UserRole,
+} from '@/src/types/vulnlens';
 
 interface Props {
   readonly role: UserRole;
@@ -36,6 +43,7 @@ interface Props {
   readonly triageNotes: Record<string, TriageNote>;
   readonly policyConfig: PolicyConfig;
   readonly onUpdatePolicyConfig: (policy: PolicyConfig) => void;
+  readonly agenticProfile?: AgenticProfileSetting | null;
   readonly scanHistory?: readonly ScanHistoryEntry[];
   readonly packageCount?: number;
   /** Parsed inventory, so the planner can tell folders, package managers and indirect dependencies apart. */
@@ -75,6 +83,7 @@ export function PersonaInsightsPanel({
   triageNotes,
   policyConfig,
   onUpdatePolicyConfig,
+  agenticProfile,
   scanHistory = [],
   packageCount = 0,
   packages,
@@ -88,8 +97,8 @@ export function PersonaInsightsPanel({
     [role, findings, packages, triageNotes]
   );
   const policy = useMemo(
-    () => evaluatePolicy(findings, triageNotes, policyConfig),
-    [findings, triageNotes, policyConfig]
+    () => evaluatePolicy(findings, triageNotes, policyConfig, undefined, agenticProfile),
+    [findings, triageNotes, policyConfig, agenticProfile]
   );
   const quadrant = useMemo(() => {
     const q = { urgent: 0, scheduled: 0, watch: 0, low: 0 };
@@ -239,8 +248,8 @@ export function PersonaInsightsPanel({
               className="rounded-md border border-border bg-muted/30 p-3 space-y-3 text-xs"
               data-testid="policy-gate-editor"
             >
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                <div className="space-y-1 sm:col-span-1">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
+                <div className="space-y-1">
                   <label htmlFor="policy-name" className="text-[11px] text-muted-foreground">
                     Policy Name
                   </label>
@@ -263,6 +272,27 @@ export function PersonaInsightsPanel({
                     step={0.5}
                     value={policyConfig.maxCvssThreshold}
                     onChange={(e) => updateField('maxCvssThreshold', Number.parseFloat(e.target.value) || 0)}
+                    className="h-8 text-xs font-mono"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label htmlFor="policy-max-aivss" className="text-[11px] text-muted-foreground">
+                    Max AIVSS (0–10, 0=off)
+                  </label>
+                  <Input
+                    id="policy-max-aivss"
+                    type="number"
+                    min={0}
+                    max={10}
+                    step={0.5}
+                    value={policyConfig.maxAivssThreshold ?? 0}
+                    onChange={(e) => {
+                      const val = Number.parseFloat(e.target.value);
+                      updateField(
+                        'maxAivssThreshold',
+                        Number.isFinite(val) && val > 0 ? val : undefined
+                      );
+                    }}
                     className="h-8 text-xs font-mono"
                   />
                 </div>

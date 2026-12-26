@@ -17,13 +17,19 @@ import {
   exportFindingsToCsv,
   exportFindingsToSarif,
 } from '@/src/lib/exporters';
-import type { CorrelatedFinding, ParsedPackage, TriageNote } from '@/src/types/vulnlens';
+import type {
+  AgenticProfileSetting,
+  CorrelatedFinding,
+  ParsedPackage,
+  TriageNote,
+} from '@/src/types/vulnlens';
 
 interface WorkbenchExportMenuProps {
   readonly findings: CorrelatedFinding[];
   readonly filteredFindings: CorrelatedFinding[];
   readonly packages: ParsedPackage[];
   readonly triageNotes: Record<string, TriageNote>;
+  readonly agenticProfile?: AgenticProfileSetting | null;
   readonly isExportingPdf: boolean;
   readonly onExportExecutivePdf: () => Promise<void>;
   readonly onExportExecutiveJson: () => void;
@@ -34,6 +40,7 @@ export function WorkbenchExportMenu({
   filteredFindings,
   packages,
   triageNotes,
+  agenticProfile,
   isExportingPdf,
   onExportExecutivePdf,
   onExportExecutiveJson,
@@ -145,7 +152,7 @@ export function WorkbenchExportMenu({
               disabled={findings.length === 0}
               onClick={() => {
                 setExportMenuOpen(false);
-                exportFindingsToSarif(filteredFindings, triageNotes);
+                exportFindingsToSarif(filteredFindings, triageNotes, agenticProfile);
               }}
               className="w-full px-3 py-2 text-left text-xs hover:bg-muted/60 flex items-start gap-2.5 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
             >
@@ -190,7 +197,7 @@ export function WorkbenchExportMenu({
               disabled={findings.length === 0}
               onClick={() => {
                 setExportMenuOpen(false);
-                exportActionPlanToMarkdown(filteredFindings, triageNotes);
+                exportActionPlanToMarkdown(filteredFindings, triageNotes, agenticProfile);
               }}
               className="w-full px-3 py-2 text-left text-xs hover:bg-muted/60 flex items-start gap-2.5 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
             >
@@ -208,7 +215,7 @@ export function WorkbenchExportMenu({
               disabled={findings.length === 0}
               onClick={() => {
                 setExportMenuOpen(false);
-                exportFindingsToCsv(filteredFindings, triageNotes);
+                exportFindingsToCsv(filteredFindings, triageNotes, agenticProfile);
               }}
               className="w-full px-3 py-2 text-left text-xs hover:bg-muted/60 flex items-start gap-2.5 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
             >

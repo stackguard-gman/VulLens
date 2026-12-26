@@ -811,6 +811,7 @@ export function RoleWorkbenchView({
             filteredFindings={filteredFindings}
             packages={packages}
             triageNotes={triageNotes}
+            agenticProfile={agenticProfile}
             isExportingPdf={isExportingPdf}
             onExportExecutivePdf={handleExportExecutivePdf}
             onExportExecutiveJson={handleExportExecutiveJson}
@@ -865,6 +866,7 @@ export function RoleWorkbenchView({
         triageNotes={triageNotes}
         policyConfig={policyConfig}
         onUpdatePolicyConfig={onUpdatePolicyConfig}
+        agenticProfile={agenticProfile}
         scanHistory={scanHistory}
         packageCount={packages.length}
         packages={packages}
@@ -968,6 +970,7 @@ export function RoleWorkbenchView({
         findings={findings}
         filteredFindings={filteredFindings}
         triageNotes={triageNotes}
+        agenticProfile={agenticProfile}
         isScanning={isScanning}
         repoSearch={repoSearch}
         severityFilter={severityFilter}

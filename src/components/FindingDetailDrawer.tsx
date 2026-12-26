@@ -37,7 +37,14 @@ import { mapOwaspToAsvs, SECURE_CODING_RULES } from '@/src/rules';
 import { sanitizeExternalUrl } from '@/src/lib/sanitize';
 import { TRIAGE_STATUS_OPTIONS, VEX_JUSTIFICATION_OPTIONS } from '@/src/lib/triage';
 import { buildUpgradePlan, findStepForFinding } from '@/src/lib/upgrade-planner';
+import {
+  assessFinding,
+  EFFECT_CLASS_LABELS,
+  explainEffectClass,
+  parseAivssVector,
+} from '@/src/lib/aivss';
 import type {
+  AgenticProfileSetting,
   CorrelatedFinding,
   ParsedPackage,
   RadarVulnerability,
@@ -58,6 +65,8 @@ interface FindingDetailDrawerProps {
   /** All findings and the parsed inventory, used to work out the fix (and what else it fixes). */
   allFindings?: readonly CorrelatedFinding[];
   packages?: readonly ParsedPackage[];
+  /** Active OWASP AIVSS v1.0 agentic profile, when configured for this repo. */
+  agenticProfile?: AgenticProfileSetting | null;
 }
 
 const LIFECYCLE_META: Record<
@@ -104,6 +113,7 @@ export function FindingDetailDrawer({
   onCheckLatestVersion,
   allFindings,
   packages,
+  agenticProfile,
 }: FindingDetailDrawerProps) {
   const [status, setStatus] = useState<TriageStatus>('OPEN');
   const [owner, setOwner] = useState('');
@@ -138,6 +148,17 @@ export function FindingDetailDrawer({
     });
     return findStepForFinding(steps, finding.id);
   }, [finding, allFindings, packages]);
+
+  const parsedAgentic = useMemo(() => {
+    if (!agenticProfile) return null;
+    const res = parseAivssVector(agenticProfile.vector);
+    return res.ok ? res.profile : null;
+  }, [agenticProfile]);
+
+  const aivssAssessment = useMemo(() => {
+    if (!parsedAgentic || !finding || !isCorrelatedFinding(finding)) return null;
+    return assessFinding(finding, parsedAgentic);
+  }, [parsedAgentic, finding]);
 
   if (!finding) return null;
 
@@ -206,6 +227,18 @@ export function FindingDetailDrawer({
             <span className="font-mono tabular-nums text-foreground font-medium">
               CVSS {finding.cvssScore.toFixed(1)}
             </span>
+            {aivssAssessment && (
+              <>
+                <span>·</span>
+                <span className="font-mono tabular-nums font-medium text-violet-700 dark:text-violet-300">
+                  AIVSS{' '}
+                  {aivssAssessment.provisional
+                    ? `${aivssAssessment.aivssMin.toFixed(1)}–${aivssAssessment.aivssMax.toFixed(1)}`
+                    : aivssAssessment.aivss.toFixed(1)}{' '}
+                  [{aivssAssessment.effectClass}]
+                </span>
+              </>
+            )}
             <span>·</span>
             {lifecycle ? (
               <span className={cn('font-medium', lifecycle.colorClass)}>{lifecycle.label}</span>
@@ -394,6 +427,63 @@ export function FindingDetailDrawer({
               )}
             </div>
           </section>
+
+          {aivssAssessment && parsedAgentic && (
+            <section
+              data-testid="aivss-drawer-card"
+              aria-label="OWASP AIVSS v1.0 assessment"
+              className="rounded-lg border border-violet-200 dark:border-violet-500/35 bg-violet-50/70 dark:bg-violet-950/25 p-4 space-y-2.5"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-xs font-semibold text-violet-900 dark:text-violet-200">
+                    OWASP AIVSS v1.0
+                  </span>
+                  <span className="rounded bg-violet-100 dark:bg-violet-900/50 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-violet-800 dark:text-violet-200">
+                    {aivssAssessment.effectClass} · {EFFECT_CLASS_LABELS[aivssAssessment.effectClass]}
+                  </span>
+                  <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
+                    {aivssAssessment.asi}
+                  </span>
+                  {aivssAssessment.approximate && (
+                    <span
+                      className="rounded bg-amber-100 dark:bg-amber-900/40 px-1.5 py-0.5 text-[10px] font-medium text-amber-800 dark:text-amber-200"
+                      title="Advisory did not include a CVSS v4.0 vector; score is an upper-bound approximation from base CVSS."
+                    >
+                      Approximate
+                    </span>
+                  )}
+                </div>
+                <div className="flex items-baseline gap-1.5 font-mono tabular-nums">
+                  <span className="text-lg font-semibold text-violet-900 dark:text-violet-100">
+                    {aivssAssessment.provisional
+                      ? `${aivssAssessment.aivssMin.toFixed(1)}–${aivssAssessment.aivssMax.toFixed(1)}`
+                      : aivssAssessment.aivss.toFixed(1)}
+                  </span>
+                  <span className="text-xs font-semibold text-violet-700 dark:text-violet-300">
+                    {aivssAssessment.band}
+                  </span>
+                  {aivssAssessment.uplift !== null && aivssAssessment.uplift > 0 && (
+                    <span className="text-[11px] text-muted-foreground">
+                      (+{aivssAssessment.uplift.toFixed(1)} vs CVSS)
+                    </span>
+                  )}
+                </div>
+              </div>
+              <p className="text-xs text-violet-950/90 dark:text-violet-100/90 leading-relaxed">
+                {explainEffectClass(parsedAgentic)}
+              </p>
+              <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-muted-foreground pt-1 border-t border-violet-200/70 dark:border-violet-500/20">
+                <span className="font-mono break-all">{aivssAssessment.agenticVector}</span>
+                {aivssAssessment.provisional && (
+                  <span className="shrink-0">
+                    Provisional ({aivssAssessment.unknownMetrics.length} unknown metric
+                    {aivssAssessment.unknownMetrics.length === 1 ? '' : 's'})
+                  </span>
+                )}
+              </div>
+            </section>
+          )}
 
           {repoFinding ? (
             <section className="space-y-2.5">
