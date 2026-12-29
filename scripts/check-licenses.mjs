@@ -158,6 +158,7 @@ export function auditLockfileLicenses(lockObj, workspaceDir = process.cwd()) {
 function escapeNoticeCell(value) {
   return String(value ?? '')
     .replace(/[\r\n]+/g, ' ')
+    .replace(/\\/g, '\\\\')
     .replace(/\|/g, '\\|')
     .replace(/`/g, '\\`')
     .trim();
